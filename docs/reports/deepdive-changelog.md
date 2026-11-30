@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 2026-11-08 | Clean template (B) + strict hook rules | owner "Adopt B" | TikTok avg watch / % watched, clean vs classic | 2026-11-23 (n=32 vs 11): median views 144 vs 52, avg watch 7.8 s vs 4.6 s, 38% vs 18% watched — better |
 | 2026-11-12 | Ban label headlines + narrating commentary; repair generic captions | dive 2026-11-12 | headline style vs avg watch; YouTube views | pending (videos produced from 2026-11-13) |
-| 2026-11-12 | Toaster verdict end card ("TOASTER RATING 9/10 COMMITMENT") on every clip >= 6 s, last 2.2 s, no extra length | owner-approved proposal; YouTube 2026-10-01 originality guidance; comment/loop hook | YouTube views, TikTok comments per 1k, % watched | 2026-11-26 (n=7, directional): 46% vs 37% watched; views 128 vs 168; comments flat |
+| 2026-11-12 | Toaster verdict end card ("TOASTER RATING 9/10 COMMITMENT") on every clip >= 6 s, last 2.2 s, no extra length | owner-approved proposal; YouTube 2026-10-01 originality guidance; comment/loop hook | YouTube views, TikTok comments per 1k, % watched | 2026-11-30 (n=19 vs 28): median views 228 vs 182, 42% vs 37% watched; likes/1k 64 vs 78; comments too rare to read |
 | 2026-11-13 | Mute songs detected from Whisper signals | Content ID claim (SME) on a dog clip | new Content ID claims | pending |
 | 2026-11-16 | Dead lead-in trim (still + quiet opening, max 3 s) | owner priority: swipe rate | TikTok avg watch and % watched on trimmed clips | pending (videos produced from 2026-11-16) |
 | 2026-11-16 | Song-driven clips are skipped instead of muted | a muted song clip rendered as a 58 s silent video | no silent renders; no new Content ID claims | pending |
