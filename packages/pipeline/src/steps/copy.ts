@@ -30,7 +30,7 @@ Structure every Short as HOOK -> SETUP -> PAYOFF and keep it short:
 Banned anywhere: "Watch as", "Watch this", "Watch how", "You won't believe", "Spoiler", "takes an unexpected turn", "Things take a turn", "Wait for it" (except freeze_text), "pure chaos", "comedy gold", "epic", "hilarious".`;
 
 /** Generic AI openings that read as automated filler (enforced only with the strict hook rules). */
-export const GENERIC_COPY = /\b(watch (as|this|how|what)|watch the \w+ unfold|\w+ unfolds?!?$|just look at|you won'?t believe|spoiler( alert)?|takes? an unexpected turn|things take a turn|pure (chaos|joy|comedy)|comedy gold|epic fail|hilarious)\b/i;
+export const GENERIC_COPY = /\b(watch (as|this|these|those|how|what)|watch the \w+ unfold|\w+ unfolds?!?$|just look at|you won'?t believe|spoiler( alert)?|takes? an unexpected turn|things take a turn|pure (chaos|joy|comedy)|comedy gold|epic fail|hilarious)\b/i;
 /** Topic-label headlines (no curiosity) that underperformed in the first week of data (deep dive 2026-11-12). */
 export const LABEL_HEADLINE = /\b(in action|alert|yes,? please|mayhem|madness|shenanigans|spectacular|unleashed)\b|\b\w+ time!*$/i;
 /** Commentary that narrates the clip instead of adding the toaster's own take. */

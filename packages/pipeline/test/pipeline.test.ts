@@ -355,4 +355,8 @@ test('generic copy filter also catches "watch the chaos unfold" and "just look a
   const ok = { headline: "THE TOY WASN'T READY FOR THIS", commentary: "I've burned toast with more commitment than that jump.", caption: 'He committed.', hashtags: ['funny'] };
   assert.equal(validate({ ...ok, caption: 'When your plan meets reality! Watch the chaos unfold.' }, { strictHooks: true }), null);
   assert.equal(validate({ ...ok, caption: 'Just look at this little cutie!' }, { strictHooks: true }), null);
+
+  assert.equal(validate({ ...ok, caption: 'Watch these chickens lose their minds over a food dispenser!' }, { strictHooks: true }), null);
+  assert.equal(validate({ ...ok, caption: 'Watch those two go at it.' }, { strictHooks: true }), null);
+  assert.equal(repairCaption('Watch these performers dive in. Total chaos on stage!', 'DUMB WAYS TO DIE'), 'Total chaos on stage!');
 });
