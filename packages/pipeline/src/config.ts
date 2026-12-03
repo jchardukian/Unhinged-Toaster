@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/** ElevenLabs premade voice for the toaster (deep dive 2026-12-03, owner-approved voice trial). */
+export const TOASTER_VOICE_ID = 'N2lVS1w4EtoT3dr4eOWO';
+
 /** Load .env from repo root if present (no dotenv dependency). Existing env wins. */
 export function loadDotenv(file = path.join(repoRoot(), '.env')): void {
   if (!fs.existsSync(file)) return;
@@ -53,7 +56,7 @@ export interface Config {
   bufferTagReviewId: string | undefined;
   bufferTagClearedId: string | undefined;
   contactEmail: string;
-  commentaryDefault: 'auto' | 'always' | 'never' | 'text_only';
+  commentaryDefault: 'auto' | 'always' | 'never' | 'text_only' | 'voice';
   allowLowQuality: boolean;
   musicDefault: 'auto' | 'always' | 'never';
   stickers: boolean;
@@ -104,7 +107,8 @@ export function loadConfig(): Config {
     anthropicKey: e.ANTHROPIC_API_KEY,
     transcribeModel: e.TRANSCRIBE_MODEL ?? 'whisper-1',
     elevenKey: e.ELEVENLABS_API_KEY,
-    elevenVoiceId: e.ELEVENLABS_VOICE_ID || undefined,
+    // pinned toaster voice (premade "Callum - Husky Trickster"): never auto-pick, the shared ElevenLabs account also holds other channels' voices
+    elevenVoiceId: e.ELEVENLABS_VOICE_ID || TOASTER_VOICE_ID,
     elevenModelId: e.ELEVENLABS_MODEL_ID ?? 'eleven_turbo_v2_5',
     bufferKey: e.BUFFER_API_KEY,
     bufferOrgId: e.BUFFER_ORGANIZATION_ID ?? '6abaf3c8c5df6d1c7b1c9d3c',
@@ -124,7 +128,7 @@ export function loadConfig(): Config {
     youtubeViralWindows: (e.YOUTUBE_VIRAL_WINDOWS || 'today,week,month,alltime').split(',').map((x) => x.trim()).filter((x): x is 'today' | 'week' | 'month' | 'alltime' => ['today', 'week', 'month', 'alltime'].includes(x)),
     redditWindows: (e.REDDIT_WINDOWS || 'day,week').split(',').map((x) => x.trim()).filter((x): x is 'day' | 'week' | 'month' => ['day', 'week', 'month'].includes(x)),
     musicDefault: (['auto', 'always', 'never'].includes(e.MUSIC_DEFAULT ?? '') ? e.MUSIC_DEFAULT : 'auto') as 'auto' | 'always' | 'never',
-    commentaryDefault: (['auto', 'always', 'never', 'text_only'].includes(e.COMMENTARY_DEFAULT ?? '') ? e.COMMENTARY_DEFAULT : 'auto') as 'auto' | 'always' | 'never' | 'text_only',
+    commentaryDefault: (['auto', 'always', 'never', 'text_only', 'voice'].includes(e.COMMENTARY_DEFAULT ?? '') ? e.COMMENTARY_DEFAULT : 'auto') as 'auto' | 'always' | 'never' | 'text_only' | 'voice',
     youtubeKey: e.YOUTUBE_API_KEY,
     enableYoutubeCc: e.ENABLE_YOUTUBE_CC === 'true',
     enableYoutubeTransform: e.ENABLE_YOUTUBE_TRANSFORM !== 'false',
