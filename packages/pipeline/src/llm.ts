@@ -6,7 +6,11 @@ import { assertBudget, assertOpen, fetchWithTimeout, recordFailure, recordSucces
  * Tiny JSON-mode chat wrapper for OpenAI or Anthropic. Returns parsed JSON or throws.
  * Both providers are reached with plain fetch so the pipeline has no SDK dependency.
  */
-export interface ChatOpts { maxTokens?: number; temperature?: number; imageJpegBase64?: string }
+/** model: per-call override (OpenAI only; e.g. the comedy editor), otherwise cfg.llmModel. */
+export interface ChatOpts { maxTokens?: number; temperature?: number; imageJpegBase64?: string; model?: string }
+
+/** gpt-5.x / o-series are reasoning models: max_completion_tokens instead of max_tokens, no temperature. */
+export function isReasoningModel(model: string): boolean { return /^(gpt-5|o\d)/.test(model); }
 
 export async function chatJson<T>(cfg: Config, system: string, user: string, opts: ChatOpts = {}): Promise<T> {
   const service = cfg.llmProvider === 'anthropic' ? 'anthropic' : 'openai';
@@ -20,13 +24,16 @@ async function openai(cfg: Config, system: string, user: string, opts: ChatOpts)
   const content: unknown = opts.imageJpegBase64
     ? [{ type: 'text', text: user }, { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${opts.imageJpegBase64}`, detail: 'high' } }]
     : user;
+  const model = opts.model ?? cfg.llmModel;
+  const sizing = isReasoningModel(model)
+    ? { max_completion_tokens: Math.max(2000, (opts.maxTokens ?? 600) * 4), reasoning_effort: 'low' }
+    : { temperature: opts.temperature ?? 0.7, max_tokens: opts.maxTokens ?? 600 };
   const res = await fetchWithTimeout('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.openaiKey ?? 'proxy-injected'}` },
     body: JSON.stringify({
-      model: cfg.llmModel,
-      temperature: opts.temperature ?? 0.7,
-      max_tokens: opts.maxTokens ?? 600,
+      model,
+      ...sizing,
       response_format: { type: 'json_object' },
       messages: [{ role: 'system', content: system }, { role: 'user', content }],
     }),
@@ -34,7 +41,7 @@ async function openai(cfg: Config, system: string, user: string, opts: ChatOpts)
   if (!res.ok) { const body = (await res.text()).slice(0, 300); const fatal = recordFailure('openai', res.status, body); throw fatal ?? new Error(`OpenAI ${res.status}: ${body}`); }
   recordSuccess('openai');
   const j = (await res.json()) as { choices: { message: { content: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
-  recordLlm(cfg.llmModel, j.usage?.prompt_tokens ?? 0, j.usage?.completion_tokens ?? 0);
+  recordLlm(model, j.usage?.prompt_tokens ?? 0, j.usage?.completion_tokens ?? 0);
   return j.choices[0].message.content;
 }
 

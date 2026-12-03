@@ -6,7 +6,7 @@ import { contactSheet, readWatermark, sheetBase64, sheetPathFor } from './frames
 import { log, type Config } from '../config.js';
 import type { Store } from '../store.js';
 import { musicSuspect, transcribe, transcribeDetailed } from './captions.js';
-import { writeCopy } from './copy.js';
+import { spokenVerdict, writeCopy } from './copy.js';
 import { downloadMedia, extractAudio, ffprobe, mediaDuration, run, videoPhash } from './media.js';
 import { loadTemplate, pickMusic, renderShort } from './render.js';
 import { qualityControl } from './qc.js';
@@ -150,6 +150,9 @@ async function produceCandidateInner(cfg: Config, store: Store, cIn: Candidate, 
     const copy = await writeCopy(cfg, c, transcript?.text, frames);
     const commentaryMode: CommentaryMode = resolveCommentaryMode(cfg.commentaryDefault, copy.commentary_mode, transcript?.words ?? null);
     const vo = commentaryMode === 'outro_voice' ? await synthesiseCommentary(cfg, copy.commentary, path.join(dir, 'vo.mp3')) : null;
+    // voice trial: the toaster also reads its score + quip over the rating card, only on clips without dialogue
+    const verdictText = vo && (transcript?.words.length ?? 0) < 6 ? spokenVerdict(copy) : null;
+    const verdictVo = verdictText ? await synthesiseCommentary(cfg, verdictText, path.join(dir, 'verdict_vo.mp3')) : null;
 
     // clip-specific edit plan: detected peak moment -> freeze / punch-in / replay / sticker
     const template = loadTemplate(cfg);
@@ -183,7 +186,7 @@ async function produceCandidateInner(cfg: Config, store: Store, cIn: Candidate, 
     const sfx = planSfx(cfg, timeline.beats, timeline.map, { category: c.category });
     const r = await withRetry(`render ${c.id}`, () => renderShort(cfg, template, {
       clipPath: src, headline: copy.headline, commentary: copy.commentary, commentaryMode, voPath: vo, words: transcript?.words ?? null,
-      verdict: copy.rating && copy.rating_label ? { rating: copy.rating, label: copy.rating_label } : null,
+      verdict: copy.rating && copy.rating_label ? { rating: copy.rating, label: copy.rating_label } : null, verdictVoPath: verdictVo,
       musicPath: cfg.musicDefault === 'never' ? null : (copy.music === 'none' && cfg.musicDefault !== 'always') ? null : pickMusic(cfg, c.category), outPath, workDir: dir, timeline, sfx,
     }), { attempts: 2, baseMs: 1000 });
     recordRender((Date.now() - renderStart) / 1000);

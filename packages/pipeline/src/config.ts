@@ -39,6 +39,8 @@ export function repoRoot(): string {
 export interface Config {
   llmProvider: 'openai' | 'anthropic';
   llmModel: string;
+  /** model for the comedy-editor pass (OpenAI): picks, tightens or rewrites the spoken lines */
+  comedyModel: string | undefined;
   visionOcrModel: string;
   openaiKey: string | undefined;
   anthropicKey: string | undefined;
@@ -102,6 +104,7 @@ export function loadConfig(): Config {
   return {
     llmProvider: (e.LLM_PROVIDER === 'anthropic' ? 'anthropic' : 'openai'),
     llmModel: e.LLM_MODEL?.trim() || (e.LLM_PROVIDER === 'anthropic' ? 'claude-haiku-5-5' : 'gpt-4o-mini'),
+    comedyModel: e.LLM_PROVIDER === 'anthropic' ? undefined : (e.COMEDY_MODEL?.trim() || 'gpt-5.5'),
     visionOcrModel: e.VISION_OCR_MODEL?.trim() || (e.LLM_PROVIDER === 'anthropic' ? 'claude-sonnet-5-5' : 'gpt-4o'),
     openaiKey: e.OPENAI_API_KEY,
     anthropicKey: e.ANTHROPIC_API_KEY,

@@ -379,3 +379,45 @@ test('the toaster voice is pinned, never auto-picked from the shared account', a
   const prev = process.env.ELEVENLABS_VOICE_ID; delete process.env.ELEVENLABS_VOICE_ID;
   try { assert.equal(loadConfig().elevenVoiceId, TOASTER_VOICE_ID); } finally { if (prev !== undefined) process.env.ELEVENLABS_VOICE_ID = prev; }
 });
+
+test('funny narration: lazy or unclean spoken lines are never used; the spoken verdict matches the card', async () => {
+  const { spokenLine, spokenVerdict, LAZY_JOKE } = await import('../src/steps/copy.js');
+  assert.equal(spokenLine('My crumb tray is braver than that dog.', 100), 'My crumb tray is braver than that dog.');
+  assert.equal(spokenLine("This dog thinks it's a ninja, but it's just a thief!", 100), null);
+  assert.equal(spokenLine('Who needs a gym? Not this cat.', 100), null);
+  assert.equal(spokenLine('Talk about commitment.', 100), null);
+  assert.equal(spokenLine('That bowl is the real MVP.', 100), null);
+  assert.equal(spokenLine('What the freaking heck, buddy.', 100), null);
+  assert.equal(spokenLine('This is shit.', 100), null);
+  assert.equal(spokenLine('That jump was a damn crime.', 100), null);
+  assert.equal(spokenLine('What a jackass move, buddy.', 100), null);
+  assert.equal(spokenLine('Hello there, shell collector.', 100), 'Hello there, shell collector.', 'no false positives inside ordinary words');
+  assert.equal(spokenLine('As a toaster, I respect anyone who commits to a bad idea at full heat', 100), 'As a toaster, I respect anyone who commits to a bad idea at full heat.');
+  assert.equal(spokenLine('x'.repeat(120), 100), null, 'too long to say in the window');
+  assert.ok(LAZY_JOKE.test('living its best life'));
+  assert.equal(spokenVerdict({ rating: 7, verdict_quip: 'That dog owes me rent.' }), 'Seven out of ten. That dog owes me rent.');
+  assert.equal(spokenVerdict({ rating: 7 }), null);
+  const v = validate({ headline: "THE TOY WASN'T READY FOR THIS", commentary: 'I have burned toast with more grace than this.', caption: 'He committed.', hashtags: ['funny'], rating: 8, rating_label: 'CHAOS', verdict_quip: 'Who needs a couch?', commentary_options: ['Talk about drama.', 'As a toaster, I respect that jump.'] } as never, { strictHooks: true });
+  assert.equal(v?.verdict_quip, undefined, 'lazy quip dropped, so no spoken verdict');
+  assert.deepEqual(v?.commentary_options, ['As a toaster, I respect that jump.']);
+  assert.equal(validate({ headline: 'THE TOY WAS NOT READY', commentary: 'That was some bullshit jump.', caption: 'x', hashtags: ['funny'] } as never), null, 'no profanity in a spoken line');
+});
+
+test('the spoken score always matches the card: a score inside the quip is removed', async () => {
+  const { stripScore } = await import('../src/steps/copy.js');
+  const { isReasoningModel } = await import('../src/llm.js');
+  assert.equal(stripScore('Six out of ten. That splash needs its own ZIP code.'), 'That splash needs its own ZIP code.');
+  assert.equal(stripScore('Eight out of ten! That box needs a sign.'), 'That box needs a sign.');
+  assert.equal(stripScore('7/10, would nap again.'), 'would nap again.');
+  assert.equal(stripScore('That cat earned a 9/10 nap.'), undefined, 'a number left inside the joke is dropped, not spoken twice');
+  assert.equal(stripScore('That dog owes me rent.'), 'That dog owes me rent.');
+  assert.ok(isReasoningModel('gpt-5.5') && !isReasoningModel('gpt-4o-mini'));
+});
+
+test('a good draft is rescued instead of re-asked: generic caption repaired, narrating line swapped for a drafted alternative', async () => {
+  const { rescue } = await import('../src/steps/copy.js');
+  const r = rescue({ headline: 'DIRTY DOGGY DELICACIES', commentary: 'These dogs are on the gourmet dirt diet.', caption: 'Dirt is on the menu. Watch these pups go to town!', hashtags: ['funny'], commentary_options: ['Talk about taste.', 'My crumb tray has a cleaner diet than these two.'] } as never);
+  assert.equal(r.commentary, 'My crumb tray has a cleaner diet than these two.');
+  assert.equal(r.caption, 'Dirt is on the menu.');
+  assert.ok(validate(r, { strictHooks: true }));
+});
