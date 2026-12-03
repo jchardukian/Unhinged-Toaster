@@ -148,7 +148,7 @@ async function produceCandidateInner(cfg: Config, store: Store, cIn: Candidate, 
 
     // copy + edit direction
     const copy = await writeCopy(cfg, c, transcript?.text, frames);
-    const commentaryMode: CommentaryMode = cfg.commentaryDefault === 'never' ? 'none' : cfg.commentaryDefault === 'always' ? 'outro_voice' : cfg.commentaryDefault === 'text_only' ? 'text_only' : (copy.commentary_mode ?? 'outro_voice');
+    const commentaryMode: CommentaryMode = resolveCommentaryMode(cfg.commentaryDefault, copy.commentary_mode, transcript?.words ?? null);
     const vo = commentaryMode === 'outro_voice' ? await synthesiseCommentary(cfg, copy.commentary, path.join(dir, 'vo.mp3')) : null;
 
     // clip-specific edit plan: detected peak moment -> freeze / punch-in / replay / sticker
@@ -344,4 +344,22 @@ function describeBeats(b: import('@toaster/shared').EditBeats): string {
     b.sticker ? `sticker@${b.sticker.at}s "${b.sticker.text}"` : null,
     b.muteSource ? 'mute-source' : null,
   ].filter(Boolean).join(', ') || 'none';
+}
+
+/** Seconds at the start of the clip the spoken toaster line covers (intro delay + a long line). */
+export const VOICE_WINDOW_SEC = 5;
+/**
+ * COMMENTARY_DEFAULT=voice (voice trial, deep dive 2026-12-03): the toaster speaks its line at the start when the copy
+ * model chose a voice AND nobody in the clip talks in that window (a voice over people would bury their words and fail
+ * the caption-accuracy check); otherwise the line stays on screen as text. The other settings keep their meaning.
+ */
+export function resolveCommentaryMode(setting: Config['commentaryDefault'], suggested: CommentaryMode | undefined, words: { start: number }[] | null): CommentaryMode {
+  if (setting === 'never') return 'none';
+  if (setting === 'always') return 'outro_voice';
+  if (setting === 'text_only') return 'text_only';
+  if (setting === 'voice') {
+    const talking = (words ?? []).filter((w) => w.start < VOICE_WINDOW_SEC).length;
+    return suggested === 'outro_voice' && talking <= 2 ? 'outro_voice' : 'text_only';
+  }
+  return suggested ?? 'outro_voice';
 }

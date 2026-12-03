@@ -360,3 +360,22 @@ test('generic copy filter also catches "watch the chaos unfold" and "just look a
   assert.equal(validate({ ...ok, caption: 'Watch those two go at it.' }, { strictHooks: true }), null);
   assert.equal(repairCaption('Watch these performers dive in. Total chaos on stage!', 'DUMB WAYS TO DIE'), 'Total chaos on stage!');
 });
+
+test('voice trial: the toaster speaks only when the model chose a voice and nobody talks at the start', async () => {
+  const { resolveCommentaryMode } = await import('../src/steps/produce.js');
+  const quiet = [{ start: 6.2 }, { start: 6.5 }, { start: 7 }];
+  const talky = [{ start: 0.4 }, { start: 0.8 }, { start: 1.3 }, { start: 2 }];
+  assert.equal(resolveCommentaryMode('voice', 'outro_voice', null), 'outro_voice');
+  assert.equal(resolveCommentaryMode('voice', 'outro_voice', quiet), 'outro_voice');
+  assert.equal(resolveCommentaryMode('voice', 'outro_voice', talky), 'text_only', 'never talks over people');
+  assert.equal(resolveCommentaryMode('voice', 'none', null), 'text_only', 'the on-screen line always stays');
+  assert.equal(resolveCommentaryMode('voice', 'text_only', null), 'text_only');
+  assert.equal(resolveCommentaryMode('text_only', 'outro_voice', null), 'text_only', 'COMMENTARY_MODE=text_only switches the trial off');
+  assert.equal(resolveCommentaryMode('never', 'outro_voice', null), 'none');
+});
+
+test('the toaster voice is pinned, never auto-picked from the shared account', async () => {
+  const { loadConfig, TOASTER_VOICE_ID } = await import('../src/config.js');
+  const prev = process.env.ELEVENLABS_VOICE_ID; delete process.env.ELEVENLABS_VOICE_ID;
+  try { assert.equal(loadConfig().elevenVoiceId, TOASTER_VOICE_ID); } finally { if (prev !== undefined) process.env.ELEVENLABS_VOICE_ID = prev; }
+});
