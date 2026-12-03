@@ -56,6 +56,8 @@ export interface RenderJob {
   timeline?: EditTimeline;        // clip-specific comedic edit plan (optional: plain template when absent)
   /** the toaster's verdict for the end card ("9/10" + label); shown when the template enables it */
   verdict?: { rating: number; label: string } | null;
+  /** mp3 of the toaster reading the verdict aloud (score + quip), played over the rating card; optional */
+  verdictVoPath?: string | null;
   /** comedic sound effects, placed on the EDITED timeline (seconds), mixed over everything else */
   sfx?: { path: string; at: number; gain?: number }[];
 }
@@ -118,6 +120,12 @@ export async function renderShort(cfg: Config, t: Template, job: RenderJob): Pro
   const D = Math.min(srcDur, tl.sourceDuration);
   const editedDur = tl.editedDuration;
   const total = editedDur + outro;
+  // verdict card: the toaster's rating over the last seconds of the video (no extra length; it sits on the payoff / replay)
+  const vt = t.verdict?.enabled && job.verdict && total >= (t.verdict.minVideoSec ?? 6) ? t.verdict : null;
+  // a spoken verdict stretches the card to fit the line (still no extra length: the card sits over the last part of the clip)
+  const verdictVoDur = vt && job.verdictVoPath ? (await mediaDuration(job.verdictVoPath)) ?? 0 : 0;
+  const useVerdictVo = verdictVoDur > 0 && total - (verdictVoDur + 0.4) >= Math.max(total * 0.5, introEnd);
+  const vStart = vt ? Math.max(total * 0.5, total - Math.max(vt.seconds, useVerdictVo ? verdictVoDur + 0.4 : 0)) : 0;
 
   // Layout: the footage owns the screen and is NEVER cropped. Tall sources are fitted to the full canvas (a 9:16
   // source fills it exactly; 4:5 / 3:4 sources get the burst background above and below) with branding overlapping;
@@ -174,6 +182,7 @@ export async function renderShort(cfg: Config, t: Template, job: RenderJob): Pro
   const iWordmark = fs.existsSync(wordmarkPath) ? add('-loop', '1', '-i', wordmarkPath) : -1;
   const iVo = useVo ? add('-i', job.voPath!) : -1;
   const iMusic = job.musicPath ? add('-stream_loop', '-1', '-i', job.musicPath) : -1;
+  const iVerdictVo = useVerdictVo ? add('-i', job.verdictVoPath!) : -1;
   const sfxList = (job.sfx ?? []).filter((x) => fs.existsSync(x.path) && x.at >= 0);
   const iSfx = sfxList.map((x) => add('-i', x.path));
 
@@ -311,9 +320,6 @@ export async function renderShort(cfg: Config, t: Template, job: RenderJob): Pro
     cur = nxt;
   });
 
-  // verdict card: the toaster's rating over the last seconds of the video (no extra length; it sits on the payoff / replay)
-  const vt = t.verdict?.enabled && job.verdict && total >= (t.verdict.minVideoSec ?? 6) ? t.verdict : null;
-  const vStart = vt ? Math.max(total * 0.5, total - vt.seconds) : 0;
   if (vt && job.verdict) {
     const fade = `alpha='min(1,(t-${vStart.toFixed(3)})*6)':enable='gte(t,${vStart.toFixed(3)})'`;
     const title = escapeDrawtext(vt.title ?? 'TOASTER RATING');
@@ -401,13 +407,18 @@ export async function renderShort(cfg: Config, t: Template, job: RenderJob): Pro
     aParts.push(`[${amain}][arep]concat=n=2:v=0:a=1[aedit]`);
     amain = 'aedit';
   }
-  const duck = intro && useVo ? `,volume=${t.commentary.duckVolume ?? 0.25}:enable='between(t,${introStart.toFixed(2)},${introEnd.toFixed(2)})'` : '';
+  const duck = (intro && useVo ? `,volume=${t.commentary.duckVolume ?? 0.25}:enable='between(t,${introStart.toFixed(2)},${introEnd.toFixed(2)})'` : '')
+    + (iVerdictVo >= 0 ? `,volume=${t.commentary.duckVolume ?? 0.25}:enable='gte(t,${vStart.toFixed(2)})'` : '');
   aParts.push(`[${amain}]apad=pad_dur=${outro}${duck}[ca]`);
   mixIn.push('[ca]');
   if (iVo >= 0) {
     const delayMs = Math.round((intro ? introStart : outro > 0 ? editedDur + 0.15 : 0.3) * 1000);
     aParts.push(`[${iVo}:a]aresample=48000,volume=${t.audio.voVolume},adelay=${delayMs}:all=1[vo]`);
     mixIn.push('[vo]');
+  }
+  if (iVerdictVo >= 0) {
+    aParts.push(`[${iVerdictVo}:a]aresample=48000,volume=${t.audio.voVolume},adelay=${Math.round((vStart + 0.15) * 1000)}:all=1[vvo]`);
+    mixIn.push('[vvo]');
   }
   if (iMusic >= 0) {
     // light bed: fade in/out, ducked further while the toaster speaks
@@ -438,7 +449,7 @@ export async function renderShort(cfg: Config, t: Template, job: RenderJob): Pro
     '-movflags', '+faststart',
     job.outPath,
   ];
-  log.info(`ffmpeg render -> ${path.basename(job.outPath)} (${total.toFixed(1)}s = clip ${D.toFixed(1)}s + freeze ${tl.freezeDuration}s + replay ${tl.replayDuration}s + outro ${outro.toFixed(1)}s [${mode}${intro ? ' intro' : ''}${useVo ? ` vo ${voDur.toFixed(1)}s` : ''}]; ${cover ? 'full-screen' : 'full-width'} ${cw}x${ch} at ${cx},${cy}; source ${probe.width}x${probe.height}, scale x${containScale.toFixed(2)}${sharpen ? ' +sharpen' : ''})`);
+  log.info(`ffmpeg render -> ${path.basename(job.outPath)} (${total.toFixed(1)}s = clip ${D.toFixed(1)}s + freeze ${tl.freezeDuration}s + replay ${tl.replayDuration}s + outro ${outro.toFixed(1)}s [${mode}${intro ? ' intro' : ''}${useVo ? ` vo ${voDur.toFixed(1)}s` : ''}${useVerdictVo ? ` verdict vo ${verdictVoDur.toFixed(1)}s at ${vStart.toFixed(1)}s` : ''}]; ${cover ? 'full-screen' : 'full-width'} ${cw}x${ch} at ${cx},${cy}; source ${probe.width}x${probe.height}, scale x${containScale.toFixed(2)}${sharpen ? ' +sharpen' : ''})`);
   await run('ffmpeg', args);
 
   const thumbnailPath = job.outPath.replace(/\.mp4$/, '.jpg');

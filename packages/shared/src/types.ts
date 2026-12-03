@@ -227,6 +227,8 @@ export interface CopyResult {
   freeze_text?: string;  // short text for the pre-peak freeze frame ("WAIT FOR IT…")
   rating?: number;       // the toaster's verdict, 1-10 (end-of-video rating card)
   rating_label?: string; // 1-2 word category for the rating ("CHAOS", "COMMITMENT", "DRAMA")
+  verdict_quip?: string; // short clean joke the toaster says right after reading its score aloud (voice trial)
+  commentary_options?: string[]; // alternative opening lines from the copywriter; the comedy editor picks one
   edit_style?: 'full' | 'light';  // light = fewer beats (clip is already very short or dialogue-driven)
   commentary_mode?: CommentaryMode; // whether the toaster speaks at all: the clip's own sound is often the joke
   music?: 'light' | 'none';        // light background bed, or none when the clip's own audio must stay clean
