@@ -8,7 +8,8 @@
 | 2026-11-13 | Mute songs detected from Whisper signals | Content ID claim (SME) on a dog clip | new Content ID claims | pending |
 | 2026-11-16 | Dead lead-in trim (still + quiet opening, max 3 s) | owner priority: swipe rate | TikTok avg watch and % watched on trimmed clips | pending (videos produced from 2026-11-16) |
 | 2026-11-16 | Song-driven clips are skipped instead of muted | a muted song clip rendered as a 58 s silent video | no silent renders; no new Content ID claims | pending |
-| 2026-11-19 | Preflight Reddit check is a warning (3 feeds) | three daily runs blocked by one 404 feed | no blocked runs | pending |
-| 2026-11-19 | Caption ends with the toaster rating + rotating question | comments ~0; research (impression) | comments per 1k views | pending (videos produced from 2026-11-19) |
+| 2026-11-19 | Preflight Reddit check is a warning (3 feeds) | three daily runs blocked by one 404 feed | no blocked runs | 2026-12-03: no run blocked by Reddit since the change |
+| 2026-11-19 | Caption ends with the toaster rating + rotating question | comments ~0; research (impression) | comments per 1k views | 2026-12-03: first 6 TikTok posts (Nov 30–Dec 2), 0 comments vs 2 in the 24 before (0.26/1k); too young and too small to read — re-read 2026-12-07 |
 | 2026-11-23 | Retrying ffmpeg/yt-dlp install in production workflows | two runs lost to a hung apt-get | no install timeouts | 2026-11-26: 4 runs, 0 install failures |
 | 2026-11-26 | Season filter + broadcast filter (championships, licensed wildlife) | Halloween clips and broadcast/wildlife footage in the queue | no out-of-season or broadcast clips queued | pending |
+| 2026-12-03 | Generic-opener filter also catches "Watch these/those …" | queued captions still opened "Watch these chickens…", "Watch these performers…" | share of captions opening with a narrating "Watch …" | pending (videos produced from 2026-12-03) |
