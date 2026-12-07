@@ -353,7 +353,7 @@ function describeBeats(b: import('@toaster/shared').EditBeats): string {
 export const VOICE_WINDOW_SEC = 5;
 /**
  * COMMENTARY_DEFAULT=voice (voice trial, deep dive 2026-12-03): the toaster speaks its line at the start when the copy
- * model chose a voice AND nobody in the clip talks in that window (a voice over people would bury their words and fail
+ * model chose a voice AND the clip has no dialogue (a voice over people would bury their words and fail
  * the caption-accuracy check); otherwise the line stays on screen as text. The other settings keep their meaning.
  */
 export function resolveCommentaryMode(setting: Config['commentaryDefault'], suggested: CommentaryMode | undefined, words: { start: number }[] | null): CommentaryMode {
@@ -361,8 +361,11 @@ export function resolveCommentaryMode(setting: Config['commentaryDefault'], sugg
   if (setting === 'always') return 'outro_voice';
   if (setting === 'text_only') return 'text_only';
   if (setting === 'voice') {
-    const talking = (words ?? []).filter((w) => w.start < VOICE_WINDOW_SEC).length;
-    return suggested === 'outro_voice' && talking <= 2 ? 'outro_voice' : 'text_only';
+    // deep dive 2026-12-07: a voice over ANY dialogue failed caption accuracy (0-17 % heard, 4 of 14 renders wasted), so
+    // the toaster speaks only on clips without dialogue (< 6 words, the same rule as the edit plan's hasSpeech)
+    const all = words ?? [];
+    const atStart = all.filter((w) => w.start < VOICE_WINDOW_SEC).length;
+    return suggested === 'outro_voice' && all.length < 6 && atStart <= 2 ? 'outro_voice' : 'text_only';
   }
   return suggested ?? 'outro_voice';
 }

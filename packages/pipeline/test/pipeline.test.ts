@@ -364,10 +364,12 @@ test('generic copy filter also catches "watch the chaos unfold" and "just look a
 test('voice trial: the toaster speaks only when the model chose a voice and nobody talks at the start', async () => {
   const { resolveCommentaryMode } = await import('../src/steps/produce.js');
   const quiet = [{ start: 6.2 }, { start: 6.5 }, { start: 7 }];
+  const laterDialogue = [8, 8.4, 8.9, 9.3, 9.8, 10.2, 10.6].map((start) => ({ start }));
   const talky = [{ start: 0.4 }, { start: 0.8 }, { start: 1.3 }, { start: 2 }];
   assert.equal(resolveCommentaryMode('voice', 'outro_voice', null), 'outro_voice');
   assert.equal(resolveCommentaryMode('voice', 'outro_voice', quiet), 'outro_voice');
   assert.equal(resolveCommentaryMode('voice', 'outro_voice', talky), 'text_only', 'never talks over people');
+  assert.equal(resolveCommentaryMode('voice', 'outro_voice', laterDialogue), 'text_only', 'dialogue later in the clip also keeps the line as text (caption accuracy)');
   assert.equal(resolveCommentaryMode('voice', 'none', null), 'text_only', 'the on-screen line always stays');
   assert.equal(resolveCommentaryMode('voice', 'text_only', null), 'text_only');
   assert.equal(resolveCommentaryMode('text_only', 'outro_voice', null), 'text_only', 'COMMENTARY_MODE=text_only switches the trial off');
