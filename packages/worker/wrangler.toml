@@ -25,7 +25,7 @@ BUFFER_ORGANIZATION_ID = "6abaf3c8c5df6d1c7b1c9d3c"
 BUFFER_YOUTUBE_CHANNEL_ID = "6ae95257e29c69a17143de1d"
 BUFFER_TIKTOK_CHANNEL_ID = "6ae9500ee29c69a17143c263"
 BUFFER_TIMEZONE = "America/Chicago"
-PUBLISH_SLOTS = "11:00,15:00,19:00"
+PUBLISH_SLOTS = "11:00,15:00,19:00;2026-12-17=11:00,19:00,21:00"
 GITHUB_REPO = "jchardukian/Unhinged-Toaster"
 
 # --- cron -----------------------------------------------------------------

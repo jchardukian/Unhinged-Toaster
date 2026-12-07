@@ -423,3 +423,13 @@ test('a good draft is rescued instead of re-asked: generic caption repaired, nar
   assert.equal(r.caption, 'Dirt is on the menu.');
   assert.ok(validate(r, { strictHooks: true }));
 });
+
+test('shorter clips first, and long clips with a late payoff are skipped', async () => {
+  const { byLength, latePayoff } = await import('../src/steps/produce.js');
+  const order = byLength([{ id: 'a', duration_sec: 55 }, { id: 'b', duration_sec: null }, { id: 'c', duration_sec: 12 }, { id: 'd', duration_sec: 30 }, { id: 'e', duration_sec: 20 }] as never[]) as { id: string }[];
+  assert.deepEqual(order.map((x) => x.id), ['c', 'e', 'b', 'd', 'a']);
+  assert.equal(latePayoff(45, 22), 'payoff too late for a Short (peak at 22.0 s of 45 s)');
+  assert.equal(latePayoff(45, 9), null, 'early payoff in a long clip is fine');
+  assert.equal(latePayoff(25, 20), null, 'short clips are never skipped for this');
+  assert.equal(latePayoff(45, null), null, 'no detected peak: no guess');
+});

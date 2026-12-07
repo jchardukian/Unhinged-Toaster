@@ -83,7 +83,7 @@ jobs:
           COMMENTARY_DEFAULT: ${{ vars.COMMENTARY_MODE || 'voice' }}
           TEMPLATE_VARIANT: ${{ vars.TEMPLATE_VARIANT }}
           BUFFER_TIMEZONE: ${{ vars.BUFFER_TIMEZONE || 'America/Chicago' }}
-          PUBLISH_SLOTS: ${{ vars.PUBLISH_SLOTS || '11:00,15:00,19:00' }}
+          PUBLISH_SLOTS: ${{ vars.PUBLISH_SCHEDULE || '11:00,15:00,19:00;2026-12-17=11:00,19:00,21:00' }}
           # unattended publishing: OFF unless both variables are set (docs/AUTONOMY.md); EMERGENCY_STOP=true halts it
           UNATTENDED_PUBLISHING: ${{ vars.UNATTENDED_PUBLISHING }}
           UNATTENDED_AUTHORIZATION: ${{ vars.UNATTENDED_AUTHORIZATION }}

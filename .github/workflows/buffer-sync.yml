@@ -61,7 +61,7 @@ jobs:
           TOASTER_API_TOKEN: ${{ secrets.TOASTER_API_TOKEN }}
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           BUFFER_TIMEZONE: ${{ vars.BUFFER_TIMEZONE }}
-          PUBLISH_SLOTS: ${{ vars.PUBLISH_SLOTS }}
+          PUBLISH_SLOTS: ${{ vars.PUBLISH_SCHEDULE || '11:00,15:00,19:00;2026-12-17=11:00,19:00,21:00' }}
         run: |
           node packages/pipeline/dist/cli.js sync
           node packages/pipeline/dist/cli.js learn

@@ -118,7 +118,9 @@ export function loadConfig(): Config {
     bufferYoutubeChannelId: e.BUFFER_YOUTUBE_CHANNEL_ID ?? '6ae95257e29c69a17143de1d',
     bufferTiktokChannelId: e.BUFFER_TIKTOK_CHANNEL_ID ?? '6ae9500ee29c69a17143c263',
     tz: e.BUFFER_TIMEZONE ?? 'America/Chicago',
-    publishSlots: e.PUBLISH_SLOTS ?? '11:00,15:00,19:00',
+    // owner 2026-12-07: the 3 PM CT slot (median 74 TikTok views vs 208 at 11 AM and 330 at 7 PM) moves to 9 PM from Dec 17,
+    // the day after the last post already scheduled at 3 PM
+    publishSlots: e.PUBLISH_SLOTS?.trim() || '11:00,15:00,19:00;2026-12-17=11:00,19:00,21:00',
     approvalMode: (e.BUFFER_APPROVAL_MODE as 'draft' | 'needs_approval') ?? 'draft',
     bufferTagReviewId: e.BUFFER_TAG_REVIEW_ID || undefined,
     bufferTagClearedId: e.BUFFER_TAG_CLEARED_ID || undefined,

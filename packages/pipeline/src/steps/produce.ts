@@ -96,7 +96,14 @@ async function produceCandidateInner(cfg: Config, store: Store, cIn: Candidate, 
     await store.patchCandidate(c.id, { phash, duration_sec: probe.duration, width: probe.width, height: probe.height });
 
     // dead lead-in: a clip that opens still and quiet starts just before the first motion or sound (swipe rate)
-    const lead = leadInTrim(await analyzeClip(src));
+    const first = await analyzeClip(src);
+    const late = latePayoff(first.duration, first.peak?.t ?? null);
+    if (late) {
+      await store.patchCandidate(c.id, { status: 'rejected_quality', status_reason: late });
+      log.info(`skipped ${c.id}: ${late}`);
+      return null;
+    }
+    const lead = leadInTrim(first);
     if (lead > 0) {
       const trimmed = path.join(dir, 'source.trimmed.mp4');
       await run('ffmpeg', ['-y', '-v', 'error', '-ss', lead.toFixed(2), '-i', src, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', trimmed]);
@@ -294,7 +301,7 @@ export async function produceUntil(cfg: Config, store: Store, target: number, op
   const timeUp = () => opts.deadline !== undefined && Date.now() >= opts.deadline;
   if (have >= target) return have;
   const policy = rightsPolicy(cfg);
-  const ready = (await store.listCandidates({ status: ['scored', 'ready'] })).filter((c) => productionBasis(c, policy) !== null);
+  const ready = byLength((await store.listCandidates({ status: ['scored', 'ready'] })).filter((c) => productionBasis(c, policy) !== null));
   // 1080p-class sources first (known from discovery metadata or a previous probe); 720p-class only if still short.
   const tierOf = (c: Candidate) => c.quality_tier ?? qualityTier(c.width, c.height);
   const hdOrUnknown = ready.filter((c) => tierOf(c) !== 'ok' && tierOf(c) !== 'low');
@@ -307,7 +314,7 @@ export async function produceUntil(cfg: Config, store: Store, target: number, op
   if (have < target && !timeUp()) {
     // re-read: the first pass probes unknown sources and HOLDS the 720p-class ones, so the fallback list must be rebuilt
     // here (computing it before the pass left every Reddit-RSS candidate, which carries no resolution, unused)
-    const held = (await store.listCandidates({ status: ['scored', 'ready'] })).filter((c) => tierOf(c) === 'ok' && productionBasis(c, policy) !== null);
+    const held = byLength((await store.listCandidates({ status: ['scored', 'ready'] })).filter((c) => tierOf(c) === 'ok' && productionBasis(c, policy) !== null));
     if (held.length) log.warn(`1080p-class stock exhausted; falling back to ${held.length} 720p-class candidate(s)`);
     for (const c of held) {
       if (have >= target || timeUp()) break;
@@ -368,4 +375,20 @@ export function resolveCommentaryMode(setting: Config['commentaryDefault'], sugg
     return suggested === 'outro_voice' && all.length < 6 && atStart <= 2 ? 'outro_voice' : 'text_only';
   }
   return suggested ?? 'outro_voice';
+}
+
+/**
+ * Shorter clips first (owner 2026-12-07; competitors' median Shorts run 12–21 s, our viewers average 5–8 s of watch):
+ * under 25 s, then 25–40 s or unknown, then longer. Stable, so the score order holds inside each group.
+ */
+export function byLength<T extends { duration_sec: number | null }>(list: T[]): T[] {
+  const group = (c: T) => (c.duration_sec != null && c.duration_sec <= 25 ? 0 : c.duration_sec == null || c.duration_sec <= 40 ? 1 : 2);
+  return list.map((c, i) => ({ c, i })).sort((a, b) => group(a.c) - group(b.c) || a.i - b.i).map((x) => x.c);
+}
+
+/** A long clip whose payoff (the detected peak) comes late is skipped before any copy or render spend. */
+export const LATE_PAYOFF = { minDurationSec: 30, peakAfterSec: 15 };
+export function latePayoff(durationSec: number, peakSec: number | null): string | null {
+  if (peakSec == null || durationSec <= LATE_PAYOFF.minDurationSec || peakSec <= LATE_PAYOFF.peakAfterSec) return null;
+  return `payoff too late for a Short (peak at ${peakSec.toFixed(1)} s of ${durationSec.toFixed(0)} s)`;
 }

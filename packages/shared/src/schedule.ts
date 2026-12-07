@@ -51,17 +51,42 @@ export function parseSlots(spec: string): { hh: number; mm: number }[] {
 }
 
 /**
+ * A slot spec may change the daily times from a date on (local, in the channel's time zone), e.g.
+ * "11:00,15:00,19:00;2026-12-17=11:00,19:00,21:00": the first set applies until Dec 16, the second from Dec 17 on.
+ * Each set must still hold exactly 3 times. A plain "11:00,15:00,19:00" works as before.
+ */
+export function parseSlotSchedule(spec: string): { from: string | null; slots: { hh: number; mm: number }[] }[] {
+  const parts = spec.split(';').map((x) => x.trim()).filter(Boolean);
+  if (!parts.length) throw new Error('PUBLISH_SLOTS is empty');
+  const out = parts.map((part, i) => {
+    const m = part.match(/^(\d{4}-\d{2}-\d{2})=(.+)$/);
+    if (i === 0 && m) throw new Error('PUBLISH_SLOTS: the first set of times applies from the start and takes no date');
+    if (i > 0 && !m) throw new Error(`PUBLISH_SLOTS: "${part}" needs a start date (YYYY-MM-DD=HH:MM,HH:MM,HH:MM)`);
+    return { from: m ? m[1] : null, slots: parseSlots(m ? m[2] : part) };
+  });
+  for (let i = 2; i < out.length; i++) if (out[i].from! <= out[i - 1].from!) throw new Error('PUBLISH_SLOTS: dates must increase');
+  return out;
+}
+
+/** The daily times in force on a local calendar date (YYYY-MM-DD). */
+export function slotsOn(schedule: ReturnType<typeof parseSlotSchedule>, ymd: string): { hh: number; mm: number }[] {
+  let cur = schedule[0].slots;
+  for (const s of schedule.slice(1)) if (s.from! <= ymd) cur = s.slots;
+  return cur;
+}
+
+/**
  * Build the 21-slot plan for the week starting on the Monday after `from` (never the current week,
  * so there is always a full review window). Each slot gets both services at the same instant.
  */
 export function buildWeekPlan(from: Date, tz: string, slotSpec: string, services: BufferService[] = ['youtube', 'tiktok'], weekOffset = 1): SlotPlan {
-  const slots = parseSlots(slotSpec);
+  const schedule = parseSlotSchedule(slotSpec);
   const thisMonday = mondayOfWeek(from, tz);
   const nextMondayUtc = new Date(Date.UTC(thisMonday.y, thisMonday.m - 1, thisMonday.day + 7 * weekOffset));
   const plan: SlotPlan = { week: isoWeek(nextMondayUtc), slots: [] };
   for (let i = 0; i < 7; i++) {
     const day = new Date(nextMondayUtc.getTime() + i * 86400000);
-    for (const s of slots) {
+    for (const s of slotsOn(schedule, day.toISOString().slice(0, 10))) {
       const at = zonedTimeToUtc(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), s.hh, s.mm, tz);
       for (const service of services) plan.slots.push({ slot_at: at.toISOString(), service });
     }

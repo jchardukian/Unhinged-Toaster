@@ -196,3 +196,23 @@ test('lookupPosts falls back to per-id lookups when one deleted post fails the w
     assert.equal(calls, 3, `${shape}: one batch + two single lookups`);
   }
 });
+
+test('posting times can change from a date: 3 PM CT moves to 9 PM from Dec 17, still 3 a day', async () => {
+  const { buildWeekPlan, parseSlotSchedule } = await import('../src/schedule.js');
+  const spec = '11:00,15:00,19:00;2026-12-17=11:00,19:00,21:00';
+  const plan = buildWeekPlan(new Date('2026-12-08T12:00:00Z'), 'America/Chicago', spec, ['tiktok'], 1); // week of Mon Dec 14
+  const byDay = new Map<string, string[]>();
+  for (const s of plan.slots) {
+    const local = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(s.slot_at));
+    const [d, t] = local.split(', ');
+    byDay.set(d, [...(byDay.get(d) ?? []), t]);
+  }
+  assert.deepEqual(byDay.get('2026-12-16'), ['11:00', '15:00', '19:00']);
+  assert.deepEqual(byDay.get('2026-12-17'), ['11:00', '19:00', '21:00']);
+  assert.deepEqual(byDay.get('2026-12-20'), ['11:00', '19:00', '21:00']);
+  assert.equal(plan.slots.length, 21);
+  assert.equal(buildWeekPlan(new Date('2026-12-08T12:00:00Z'), 'America/Chicago', '11:00,15:00,19:00', ['tiktok'], 1).slots.length, 21, 'plain spec unchanged');
+  assert.throws(() => parseSlotSchedule('2026-12-17=11:00,19:00,21:00'), /takes no date/);
+  assert.throws(() => parseSlotSchedule('11:00,15:00,19:00;11:00,19:00'), /needs a start date/);
+  assert.throws(() => parseSlotSchedule('11:00,15:00,19:00;2026-12-17=11:00,19:00'), /exactly 3/);
+});
